@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: flight-booking-assistant
+    runtime: docker
+    plan: free
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo
+      - key: GEMINI_API_KEY
+        sync: false
