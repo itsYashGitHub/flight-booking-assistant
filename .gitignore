@@ -1,0 +1,32 @@
+# Maven / build
+/target/
+.gradle
+build/
+
+# Node / Vite
+node_modules/
+frontend/dist/
+src/main/resources/static/
+
+# Local H2 database files
+/data/
+
+# IDEs
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+.vscode/
+
+# Local environment secrets
+.env
+.env.*
+!.env.example
