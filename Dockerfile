@@ -32,4 +32,4 @@ COPY --from=backend --chown=app:app /app/target/flight-booking-assistant-*.jar a
 USER app
 EXPOSE 8081
 
-ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=60.0", "-XX:+UseSerialGC", "-Xss512k", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-Xmx220m", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-XX:ReservedCodeCacheSize=64m", "-Xss256k", "-jar", "app.jar"]

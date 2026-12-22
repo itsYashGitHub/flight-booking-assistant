@@ -36,31 +36,35 @@ public class AppStartupConfig {
 	ApplicationRunner ingestTermsOfService(VectorStore vectorStore,
 			@Value("classpath:rag/terms-of-service.txt") Resource termsOfServiceDocs) {
 		return args -> {
-			List<Document> existing = vectorStore.similaritySearch(SearchRequest.builder()
-					.query("Funnair Terms of Service")
-					.topK(1)
-					.filterExpression("source == '" + TERMS_SOURCE + "'")
-					.build());
+			try {
+				List<Document> existing = vectorStore.similaritySearch(SearchRequest.builder()
+						.query("Funnair Terms of Service")
+						.topK(1)
+						.filterExpression("source == '" + TERMS_SOURCE + "'")
+						.build());
 
-			if (existing != null && !existing.isEmpty()) {
-				logger.info("Skipping RAG ingestion: '{}' is already indexed in Chroma.", TERMS_SOURCE);
-				return;
+				if (existing != null && !existing.isEmpty()) {
+					logger.info("Skipping RAG ingestion: '{}' is already indexed in Chroma.", TERMS_SOURCE);
+					return;
+				}
+
+				List<Document> chunks = new TokenTextSplitter().transform(new TextReader(termsOfServiceDocs).read());
+				List<Document> documents = new ArrayList<>();
+				for (int i = 0; i < chunks.size(); i++) {
+					Document chunk = chunks.get(i);
+					Map<String, Object> metadata = new HashMap<>(chunk.getMetadata());
+					metadata.put("source", TERMS_SOURCE);
+					metadata.put("chunkIndex", i);
+					String id = UUID.nameUUIDFromBytes((TERMS_SOURCE + ":" + i).getBytes(StandardCharsets.UTF_8))
+							.toString();
+					documents.add(new Document(id, chunk.getText(), metadata));
+				}
+
+				vectorStore.write(documents);
+				logger.info("Indexed {} chunk(s) of '{}' into vector store.", documents.size(), TERMS_SOURCE);
+			} catch (Exception e) {
+				logger.warn("RAG ingestion failed on startup (app will still serve requests): {}", e.getMessage());
 			}
-
-			List<Document> chunks = new TokenTextSplitter().transform(new TextReader(termsOfServiceDocs).read());
-			List<Document> documents = new ArrayList<>();
-			for (int i = 0; i < chunks.size(); i++) {
-				Document chunk = chunks.get(i);
-				Map<String, Object> metadata = new HashMap<>(chunk.getMetadata());
-				metadata.put("source", TERMS_SOURCE);
-				metadata.put("chunkIndex", i);
-				String id = UUID.nameUUIDFromBytes((TERMS_SOURCE + ":" + i).getBytes(StandardCharsets.UTF_8))
-						.toString();
-				documents.add(new Document(id, chunk.getText(), metadata));
-			}
-
-			vectorStore.write(documents);
-			logger.info("Indexed {} chunk(s) of '{}' into Chroma.", documents.size(), TERMS_SOURCE);
 		};
 	}
 }
